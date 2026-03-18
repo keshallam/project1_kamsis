@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Encryption Tool</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+body{
+background: radial-gradient(circle at top, #1e3c72, #0f2027);
+}
+
+.card{
+backdrop-filter: blur(10px);
+background: rgba(255,255,255,0.9);
+}
+
+textarea:focus,input:focus{
+outline:none;
+box-shadow:0 0 0 2px #3b82f6;
+}
+
+.glow{
+box-shadow:0 0 25px rgba(59,130,246,0.6);
+}
+</style>
+
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-6 text-gray-800">
+
+<div class="w-full max-w-4xl grid md:grid-cols-2 gap-6">
+
+<!-- LEFT PANEL -->
+<div class="card rounded-2xl p-6 shadow-xl">
+
+<h1 class="text-3xl font-bold mb-1 text-blue-700">
+Encryption Tool - SHA
+</h1>
+
+<p class="text-sm text-gray-500 mb-6">
+Block Cipher • CBC Mode
+</p>
+
+<label class="text-sm font-semibold">Isi Teks (Plaintext / Ciphertext)</label>
+
+<textarea
+id="plaintext"
+class="w-full mt-1 p-3 rounded-lg border"
+placeholder="Isilah teks disini"
+></textarea>
+
+<label class="text-sm font-semibold mt-3 block">
+Isi Key (Key Enkripsi)
+</label>
+
+<input
+id="keyInput"
+type="number"
+class="w-full mt-1 p-2 rounded-lg border"
+placeholder="Masukkan Key"
+/>
+
+<div class="flex gap-2 mt-4">
+
+<button
+onclick="encrypt()"
+class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold glow"
+>
+Enkripsi
+</button>
+
+<button
+onclick="decrypt()"
+class="flex-1 bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-semibold"
+>
+Dekripsi
+</button>
+
+</div>
+
+<button
+onclick="clearText()"
+class="w-full mt-2 bg-gray-500 hover:bg-gray-600 text-white py-2 rounded-lg"
+>
+Clear
+</button>
+
+<label class="text-sm font-semibold mt-5 block">
+Hasil Enkripsi (Ciphertext)
+</label>
+
+<div id="ciphertext"
+class="p-3 rounded-lg bg-gray-800 text-white font-mono">
+Belum ada hasil
+</div>
+
+<label class="text-sm font-semibold mt-4 block">
+Teks Asli (Plaintext)
+</label>
+
+<div id="plainResult"
+class="p-3 rounded-lg bg-gray-800 text-white font-mono">
+-
+</div>
+
+<label class="text-sm font-semibold mt-4 block">
+Key
+</label>
+
+<div id="keyResult"
+class="p-3 rounded-lg bg-gray-800 text-white font-mono">
+-
+</div>
+
+</div>
+
+<!-- RIGHT PANEL -->
+<div class="card rounded-2xl p-6 shadow-xl">
+
+<h2 class="text-xl font-bold mb-4 text-blue-700">
+Algoritma Cipher
+</h2>
+
+<div class="space-y-3 text-sm">
+
+<div class="flex justify-between">
+<span>Jenis Cipher</span>
+<span class="font-semibold">Block Cipher</span>
+</div>
+
+<div class="flex justify-between">
+<span>Mode Operasi</span>
+<span class="font-semibold">CBC</span>
+</div>
+
+<div class="flex justify-between">
+<span>Rounds</span>
+<span class="font-semibold">3 Rounds</span>
+</div>
+
+<hr>
+
+<p class="font-semibold">Fungsi Dasar</p>
+
+<ul class="list-disc ml-5 space-y-1">
+<li>XOR</li>
+<li>Bit Rotation</li>
+<li>Substitution</li>
+<li>Permutation</li>
+</ul>
+
+<hr>
+
+<p class="text-xs text-gray-500 leading-relaxed">
+Cipher ini merupakan implementasi block cipher sederhana
+dengan mode CBC. Setiap karakter plaintext diproses melalui
+beberapa round transformasi untuk menghasilkan ciphertext.
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let key = 23
+let iv = 12
+
+function rotateLeft(c){
+return ((c<<1)|(c>>7)) & 255
+}
+
+function rotateRight(c){
+return ((c>>1)|(c<<7)) & 255
+}
+
+function substitute(c){
+return (c+11)%256
+}
+
+function inverseSubstitute(c){
+return (c-11+256)%256
+}
+
+function permute(c){
+return ((c & 0xF0)>>4) | ((c & 0x0F)<<4)
+}
+
+function encrypt(){
+
+let text = document.getElementById("plaintext").value
+key = parseInt(document.getElementById("keyInput").value)
+
+let prev = iv
+let result = ""
+
+for(let i=0;i<text.length;i++){
+
+let block = text.charCodeAt(i)
+
+block = block ^ prev
+
+for(let r=0;r<3;r++){
+
+block = block ^ key
+block = rotateLeft(block)
+block = substitute(block)
+block = permute(block)
+
+}
+
+prev = block
+
+result += block.toString(16).padStart(2,'0')
+
+}
+
+document.getElementById("ciphertext").innerText = result.toUpperCase()
+document.getElementById("plainResult").innerText = text
+document.getElementById("keyResult").innerText = key
+
+document.getElementById("plaintext").value=""
+document.getElementById("keyInput").value=""
+
+}
+
+function decrypt(){
+
+let text = document.getElementById("plaintext").value.trim().toUpperCase()
+let key = parseInt(document.getElementById("keyInput").value)
+
+let prev = iv
+let result = ""
+
+for(let i = 0; i < text.length; i += 2){
+
+let hex = text.substring(i, i+2)
+let cipher = parseInt(hex,16)
+
+let block = cipher
+
+for(let r = 0; r < 3; r++){
+
+block = permute(block)
+block = inverseSubstitute(block)
+block = rotateRight(block)
+block = block ^ key
+
+}
+
+block = block ^ prev
+prev = cipher
+
+result += String.fromCharCode(block)
+
+}
+
+document.getElementById("plainResult").innerText = result
+document.getElementById("ciphertext").innerText = text
+document.getElementById("keyResult").innerText = key
+
+document.getElementById("plaintext").value = ""
+document.getElementById("keyInput").value = ""
+
+}
+
+function clearText(){
+
+document.getElementById("plaintext").value=""
+document.getElementById("keyInput").value=""
+
+document.getElementById("ciphertext").innerText="Belum ada hasil"
+document.getElementById("plainResult").innerText="-"
+document.getElementById("keyResult").innerText="-"
+
+}
+
+</script>
+
+</body>
+</html>
